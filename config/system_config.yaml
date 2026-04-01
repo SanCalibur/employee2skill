@@ -1,0 +1,31 @@
+# 系统主配置
+system:
+  name: employee2skill
+  version: 2.0.0
+  language: zh_CN
+
+storage:
+  base_dir: ./data_store
+  employee_dir: ./data_store/employees
+
+analysis:
+  default_period_days: 30
+  min_chat_messages: 50
+  min_app_usage_days: 7
+
+evaluation:
+  risk_thresholds:
+    irreplaceable: 20
+    low_risk: 40
+    medium_risk: 60
+    high_risk: 80
+    easy_replace: 100
+
+llm:
+  provider: claude
+  model: claude-sonnet-4-6
+  temperature: 0.3
+
+logging:
+  level: INFO
+  file: ./logs/system.log
