@@ -1,0 +1,50 @@
+profession_type: sales
+display_name: 销售/业务人员
+
+core_dimensions:
+  - communication
+  - problem_solving
+  - efficiency
+  - learning_ability
+  - responsibility
+
+specific_dimensions:
+  - client_relationship
+  - negotiation
+  - product_knowledge
+  - sales_performance
+
+data_source_weights:
+  chat_messages: 0.35
+  email: 0.25
+  app_usage: 0.2
+  documents: 0.1
+  ai_conversations: 0.1
+
+scoring_criteria:
+  client_relationship:
+    metrics:
+      - client_retention_rate
+      - client_satisfaction
+    benchmark:
+      excellent: {retention: "> 90%", satisfaction: "> 4.5/5"}
+      good: {retention: "> 75%", satisfaction: "> 4/5"}
+      acceptable: {retention: "> 60%", satisfaction: "> 3.5/5"}
+
+  sales_performance:
+    metrics:
+      - deal_close_rate
+      - revenue_generated
+    benchmark:
+      excellent: {close_rate: "> 30%", revenue: "> target"}
+      good: {close_rate: "> 20%", revenue: "> 80% target"}
+      acceptable: {close_rate: "> 10%", revenue: "> 60% target"}
+
+replacement_risk_weights:
+  client_relationship: 0.25
+  sales_performance: 0.2
+  communication: 0.15
+  negotiation: 0.15
+  product_knowledge: 0.1
+  efficiency: 0.1
+  learning_ability: 0.05

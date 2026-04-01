@@ -1,0 +1,50 @@
+profession_type: office_admin
+display_name: 文职/行政人员
+
+core_dimensions:
+  - communication
+  - problem_solving
+  - efficiency
+  - learning_ability
+  - responsibility
+
+specific_dimensions:
+  - document_management
+  - scheduling
+  - coordination
+  - administrative_efficiency
+
+data_source_weights:
+  chat_messages: 0.35
+  documents: 0.25
+  app_usage: 0.2
+  email: 0.15
+  ai_conversations: 0.05
+
+scoring_criteria:
+  document_management:
+    metrics:
+      - document_creation_rate
+      - document_accuracy
+    benchmark:
+      excellent: {creation_rate: "> 10/day", accuracy: "> 98%"}
+      good: {creation_rate: "> 5/day", accuracy: "> 90%"}
+      acceptable: {creation_rate: "> 2/day", accuracy: "> 80%"}
+
+  coordination:
+    metrics:
+      - meeting_arrangements
+      - cross_department_communication
+    benchmark:
+      excellent: {meetings: "> 5/week", communication: "high"}
+      good: {meetings: "> 3/week", communication: "medium"}
+      acceptable: {meetings: "> 1/week", communication: "basic"}
+
+replacement_risk_weights:
+  coordination: 0.2
+  efficiency: 0.2
+  communication: 0.15
+  document_management: 0.15
+  problem_solving: 0.15
+  learning_ability: 0.1
+  responsibility: 0.05

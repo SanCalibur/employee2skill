@@ -1,0 +1,51 @@
+profession_type: product_manager
+display_name: 产品经理
+
+core_dimensions:
+  - communication
+  - problem_solving
+  - efficiency
+  - learning_ability
+  - responsibility
+
+specific_dimensions:
+  - product_strategy
+  - requirement_analysis
+  - cross_functional_coordination
+  - user_insight
+
+data_source_weights:
+  chat_messages: 0.25
+  documents: 0.25
+  ai_conversations: 0.2
+  app_usage: 0.15
+  email: 0.15
+
+scoring_criteria:
+  requirement_analysis:
+    metrics:
+      - requirement_clarity
+      - stakeholder_alignment
+    benchmark:
+      excellent: {clarity: "high", alignment: "> 90%"}
+      good: {clarity: "medium", alignment: "> 75%"}
+      acceptable: {clarity: "basic", alignment: "> 60%"}
+
+  product_strategy:
+    metrics:
+      - roadmap_execution
+      - feature_success_rate
+    benchmark:
+      excellent: {execution: "> 90%", success: "> 80%"}
+      good: {execution: "> 75%", success: "> 60%"}
+      acceptable: {execution: "> 60%", success: "> 40%"}
+
+replacement_risk_weights:
+  product_strategy: 0.2
+  requirement_analysis: 0.15
+  cross_functional_coordination: 0.15
+  communication: 0.15
+  user_insight: 0.1
+  problem_solving: 0.1
+  efficiency: 0.1
+  learning_ability: 0.05
