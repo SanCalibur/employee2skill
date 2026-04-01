@@ -99,3 +99,20 @@ def test_efficiency_extractor_analyze():
 
     assert "efficiency" in result.core_capabilities
     assert result.core_capabilities["efficiency"]["metrics"]["total_records"] == 10
+
+
+def test_efficiency_extractor_empty():
+    """测试效率提取器空数据处理"""
+    extractor = EfficiencyExtractor()
+
+    batch = RawDataBatch(
+        source="test",
+        employee_id="emp003",
+        records=[],
+        metadata={},
+    )
+
+    result = extractor.analyze(batch, "general")
+
+    assert result.core_capabilities["efficiency"]["level"] == "unknown"
+    assert result.confidence == 0.0

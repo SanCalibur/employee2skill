@@ -1,6 +1,5 @@
 # analysis_layer/extractors/core/efficiency_extractor.py
 """效率能力提取器"""
-from typing import Any
 
 from data_layer.standardization.data_models import RawDataBatch, DataType
 from analysis_layer.base_analyzer import BaseAnalyzer, AnalysisResult

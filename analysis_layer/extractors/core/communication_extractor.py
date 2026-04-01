@@ -1,7 +1,5 @@
 # analysis_layer/extractors/core/communication_extractor.py
 """沟通能力提取器"""
-from typing import Any
-import re
 
 from data_layer.standardization.data_models import RawDataBatch, DataType
 from analysis_layer.base_analyzer import BaseAnalyzer, AnalysisResult
@@ -29,9 +27,6 @@ class CommunicationExtractor(BaseAnalyzer):
         total_messages = len(messages)
         total_length = sum(len(r.content.get("text", "")) for r in messages)
         avg_length = total_length / total_messages if total_messages > 0 else 0
-
-        # 分析回复时间
-        timestamps = sorted([r.timestamp for r in messages])
 
         # 计算沟通评分
         score = self._calculate_score(total_messages, avg_length)
