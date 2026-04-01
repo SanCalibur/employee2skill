@@ -1,0 +1,52 @@
+# config/profession_configs/software_engineer.yaml
+profession_type: software_engineer
+display_name: 软件/技术开发人员
+
+core_dimensions:
+  - communication
+  - problem_solving
+  - efficiency
+  - learning_ability
+  - responsibility
+
+specific_dimensions:
+  - coding_quality
+  - code_review
+  - system_design
+  - troubleshooting
+
+data_source_weights:
+  chat_messages: 0.25
+  code_commits: 0.25
+  app_usage: 0.15
+  ai_conversations: 0.2
+  documents: 0.1
+  email: 0.05
+
+scoring_criteria:
+  coding_quality:
+    metrics:
+      - code_commit_frequency
+      - code_review_pass_rate
+    benchmark:
+      excellent: {commit_freq: "> 5/week", review_pass: "> 90%"}
+      good: {commit_freq: "> 3/week", review_pass: "> 75%"}
+      acceptable: {commit_freq: "> 1/week", review_pass: "> 60%"}
+
+  problem_solving:
+    metrics:
+      - issue_resolution_time
+      - bug_fix_rate
+    benchmark:
+      excellent: {resolution_time: "< 4h", fix_rate: "> 95%"}
+      good: {resolution_time: "< 8h", fix_rate: "> 80%"}
+      acceptable: {resolution_time: "< 24h", fix_rate: "> 60%"}
+
+replacement_risk_weights:
+  coding_quality: 0.2
+  problem_solving: 0.2
+  system_design: 0.15
+  efficiency: 0.15
+  learning_ability: 0.15
+  communication: 0.1
+  responsibility: 0.05

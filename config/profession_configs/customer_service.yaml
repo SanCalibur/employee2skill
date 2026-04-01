@@ -1,0 +1,51 @@
+# config/profession_configs/customer_service.yaml
+profession_type: customer_service
+display_name: 客服/客户支持
+
+core_dimensions:
+  - communication
+  - problem_solving
+  - efficiency
+  - learning_ability
+  - responsibility
+
+specific_dimensions:
+  - response_quality
+  - product_knowledge
+  - conflict_handling
+  - customer_satisfaction
+
+data_source_weights:
+  chat_messages: 0.4
+  app_usage: 0.2
+  ai_conversations: 0.15
+  documents: 0.15
+  email: 0.1
+
+scoring_criteria:
+  response_quality:
+    metrics:
+      - response_time_avg
+      - first_contact_resolution_rate
+    benchmark:
+      excellent: {response_time: "< 2min", fcr_rate: "> 80%"}
+      good: {response_time: "< 5min", fcr_rate: "> 60%"}
+      acceptable: {response_time: "< 10min", fcr_rate: "> 40%"}
+
+  product_knowledge:
+    metrics:
+      - correct_info_rate
+      - doc_lookup_frequency
+    benchmark:
+      excellent: {correct_rate: "> 95%", doc_lookup: "< 2/day"}
+      good: {correct_rate: "> 85%", doc_lookup: "< 5/day"}
+      acceptable: {correct_rate: "> 70%", doc_lookup: "< 10/day"}
+
+replacement_risk_weights:
+  product_knowledge: 0.25
+  response_quality: 0.2
+  conflict_handling: 0.15
+  efficiency: 0.15
+  communication: 0.1
+  learning_ability: 0.1
+  responsibility: 0.05
