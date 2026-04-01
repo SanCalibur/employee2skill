@@ -1,59 +1,38 @@
 """可替代率评估引擎"""
-from typing import Optional
+from typing import Optional, Any
 from pathlib import Path
 import yaml
 
+from pydantic import BaseModel, Field
+
 from analysis_layer.base_analyzer import AnalysisResult
+from .risk_assessment.risk_classifier import RiskClassifier
+from .scoring.multi_dim_scorer import MultiDimScorer
 
 
-class ReplacementEvaluation:
+class ReplacementEvaluation(BaseModel):
     """可替代率评估结果"""
-    employee_id: str
-    replacement_rate: int  # 0-100
-    risk_level: str  # irreplaceable, low_risk, medium_risk, high_risk, easy_replace
-    overall_capability_score: int
-    dimension_scores: dict
-    risk_factors: dict
-    evidence: list
-    recommendations: list
-
-    def __init__(self, **kwargs):
-        self.employee_id = kwargs.get("employee_id", "")
-        self.replacement_rate = kwargs.get("replacement_rate", 50)
-        self.risk_level = kwargs.get("risk_level", "medium_risk")
-        self.overall_capability_score = kwargs.get("overall_capability_score", 50)
-        self.dimension_scores = kwargs.get("dimension_scores", {})
-        self.risk_factors = kwargs.get("risk_factors", {})
-        self.evidence = kwargs.get("evidence", [])
-        self.recommendations = kwargs.get("recommendations", [])
+    employee_id: str = ""
+    replacement_rate: int = Field(default=50, ge=0, le=100)
+    risk_level: str = "medium_risk"
+    overall_capability_score: int = Field(default=50, ge=0, le=100)
+    dimension_scores: dict[str, Any] = {}
+    risk_factors: dict[str, Any] = {}
+    evidence: list[str] = []
+    recommendations: list[str] = []
 
     def to_dict(self) -> dict:
-        return {
-            "employee_id": self.employee_id,
-            "replacement_rate": self.replacement_rate,
-            "risk_level": self.risk_level,
-            "overall_capability_score": self.overall_capability_score,
-            "dimension_scores": self.dimension_scores,
-            "risk_factors": self.risk_factors,
-            "evidence": self.evidence,
-            "recommendations": self.recommendations,
-        }
+        return self.model_dump()
 
 
 class EvaluatorEngine:
     """可替代率评估引擎"""
 
-    RISK_THRESHOLDS = {
-        "irreplaceable": 20,
-        "low_risk": 40,
-        "medium_risk": 60,
-        "high_risk": 80,
-        "easy_replace": 100,
-    }
-
     def __init__(self, config_dir: Optional[Path] = None):
         self.config_dir = config_dir or Path("config/profession_configs")
         self._configs = {}
+        self._risk_classifier = RiskClassifier()
+        self._scorer = MultiDimScorer()
 
     def evaluate(self, analysis_result: AnalysisResult) -> ReplacementEvaluation:
         """执行可替代率评估"""
@@ -69,10 +48,18 @@ class EvaluatorEngine:
         replacement_rate = self._calculate_replacement_rate(overall_score)
 
         # 确定风险等级
-        risk_level = self._classify_risk(replacement_rate)
+        risk_level = self._risk_classifier.classify(replacement_rate)
 
         # 收集证据
         evidence = self._collect_evidence(analysis_result)
+
+        # 获取风险因素
+        risk_factors = self._risk_classifier.assess_risk_factors(
+            dimension_scores, overall_score
+        )
+
+        # 获取建议
+        recommendations = self._risk_classifier.get_recommendations(risk_level)
 
         return ReplacementEvaluation(
             employee_id=analysis_result.employee_id,
@@ -80,9 +67,9 @@ class EvaluatorEngine:
             risk_level=risk_level,
             overall_capability_score=overall_score,
             dimension_scores=dimension_scores,
-            risk_factors={},
+            risk_factors=risk_factors,
             evidence=evidence,
-            recommendations=[],
+            recommendations=recommendations,
         )
 
     def _load_config(self, profession_type: str) -> dict:
@@ -111,42 +98,22 @@ class EvaluatorEngine:
         return scores
 
     def _calculate_overall_score(self, scores: dict, config: dict) -> int:
-        if not scores:
-            return 50
-
         weights = config.get("replacement_risk_weights", {})
-        if not weights:
-            return int(sum(scores.values()) / len(scores))
-
-        weighted_sum = 0
-        total_weight = 0
-
-        for dim, score in scores.items():
-            weight = weights.get(dim, 0.1)
-            weighted_sum += score * weight
-            total_weight += weight
-
-        return int(weighted_sum / total_weight) if total_weight > 0 else 50
+        self._scorer.weights = weights
+        return int(self._scorer.calculate_weighted_score(scores))
 
     def _calculate_replacement_rate(self, overall_score: int) -> int:
         # 能力分数越高，可替代率越低
         return max(0, min(100, 100 - overall_score))
 
-    def _classify_risk(self, rate: int) -> str:
-        if rate < self.RISK_THRESHOLDS["irreplaceable"]:
-            return "irreplaceable"
-        elif rate < self.RISK_THRESHOLDS["low_risk"]:
-            return "low_risk"
-        elif rate < self.RISK_THRESHOLDS["medium_risk"]:
-            return "medium_risk"
-        elif rate < self.RISK_THRESHOLDS["high_risk"]:
-            return "high_risk"
-        else:
-            return "easy_replace"
-
     def _collect_evidence(self, result: AnalysisResult) -> list:
         evidence = []
+        # 从核心能力收集证据
         for dim, data in result.core_capabilities.items():
+            if isinstance(data, dict) and "evidence" in data:
+                evidence.extend(data["evidence"])
+        # 从特定能力收集证据
+        for dim, data in result.specific_capabilities.items():
             if isinstance(data, dict) and "evidence" in data:
                 evidence.extend(data["evidence"])
         return evidence

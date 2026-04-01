@@ -39,19 +39,19 @@ def test_evaluator_engine_risk_classification():
     engine = EvaluatorEngine()
 
     # 不可替代
-    assert engine._classify_risk(10) == "irreplaceable"
+    assert engine._risk_classifier.classify(10) == "irreplaceable"
 
     # 低风险
-    assert engine._classify_risk(30) == "low_risk"
+    assert engine._risk_classifier.classify(30) == "low_risk"
 
     # 中风险
-    assert engine._classify_risk(50) == "medium_risk"
+    assert engine._risk_classifier.classify(50) == "medium_risk"
 
     # 高风险
-    assert engine._classify_risk(70) == "high_risk"
+    assert engine._risk_classifier.classify(70) == "high_risk"
 
     # 易于替代
-    assert engine._classify_risk(90) == "easy_replace"
+    assert engine._risk_classifier.classify(90) == "easy_replace"
 
 
 def test_replacement_evaluation_to_dict():
@@ -161,16 +161,19 @@ def test_evaluator_engine_evidence_collection():
             "communication": {"score": 80, "evidence": ["证据1", "证据2"]},
             "efficiency": {"score": 60, "evidence": ["证据3"]},
         },
-        specific_capabilities={},
+        specific_capabilities={
+            "technical": {"score": 90, "evidence": ["证据4"]},
+        },
         confidence=0.8,
     )
 
     evidence = engine._collect_evidence(analysis)
 
-    assert len(evidence) == 3
+    assert len(evidence) == 4
     assert "证据1" in evidence
     assert "证据2" in evidence
     assert "证据3" in evidence
+    assert "证据4" in evidence  # 来自 specific_capabilities
 
 
 def test_evaluator_engine_empty_analysis():
@@ -207,3 +210,103 @@ def test_replacement_evaluation_defaults():
     assert eval_result.risk_factors == {}
     assert eval_result.evidence == []
     assert eval_result.recommendations == []
+
+
+def test_evaluator_engine_returns_recommendations():
+    """测试评估返回建议"""
+    engine = EvaluatorEngine()
+
+    analysis = AnalysisResult(
+        employee_id="emp005",
+        profession_type="general",
+        core_capabilities={
+            "communication": {"score": 70, "level": "good", "evidence": []},
+        },
+        specific_capabilities={},
+        confidence=0.9,
+    )
+
+    result = engine.evaluate(analysis)
+
+    # 70分 -> 30%可替代率 -> low_risk
+    assert len(result.recommendations) > 0
+    assert result.risk_level == "low_risk"
+
+
+def test_evaluator_engine_returns_risk_factors():
+    """测试评估返回风险因素"""
+    engine = EvaluatorEngine()
+
+    analysis = AnalysisResult(
+        employee_id="emp006",
+        profession_type="general",
+        core_capabilities={
+            "communication": {"score": 30, "level": "weak", "evidence": []},  # 低分维度
+            "efficiency": {"score": 85, "level": "excellent", "evidence": []},  # 高分维度
+        },
+        specific_capabilities={},
+        confidence=0.9,
+    )
+
+    result = engine.evaluate(analysis)
+
+    # 应该识别出低分维度
+    assert "low_score_dimensions" in result.risk_factors
+    assert "communication" in result.risk_factors["low_score_dimensions"]
+    # 应该识别出高分维度
+    assert "high_score_dimensions" in result.risk_factors
+    assert "efficiency" in result.risk_factors["high_score_dimensions"]
+
+
+# RiskClassifier 测试
+from engine_layer.replacement_evaluator.risk_assessment.risk_classifier import RiskClassifier
+
+
+def test_risk_classifier_classify():
+    """测试风险分类器"""
+    classifier = RiskClassifier()
+
+    assert classifier.classify(15) == "irreplaceable"
+    assert classifier.classify(35) == "low_risk"
+    assert classifier.classify(55) == "medium_risk"
+    assert classifier.classify(75) == "high_risk"
+    assert classifier.classify(85) == "easy_replace"
+
+
+def test_risk_classifier_get_recommendations():
+    """测试获取建议"""
+    classifier = RiskClassifier()
+
+    recs = classifier.get_recommendations("irreplaceable")
+    assert len(recs) > 0
+    assert "保留计划" in recs[0]
+
+
+# MultiDimScorer 测试
+from engine_layer.replacement_evaluator.scoring.multi_dim_scorer import MultiDimScorer
+
+
+def test_multi_dim_scorer_weighted():
+    """测试加权评分"""
+    scorer = MultiDimScorer(weights={"a": 0.3, "b": 0.2})
+
+    score = scorer.calculate_weighted_score({"a": 80, "b": 60})
+    # (80 * 0.3 + 60 * 0.2) / 0.5 = 36 / 0.5 = 72
+    assert score == 72.0
+
+
+def test_multi_dim_scorer_no_weights():
+    """测试无权重评分（简单平均）"""
+    scorer = MultiDimScorer()
+
+    score = scorer.calculate_weighted_score({"a": 80, "b": 60})
+    # (80 + 60) / 2 = 70
+    assert score == 70.0
+
+
+def test_multi_dim_scorer_empty():
+    """测试空分数"""
+    scorer = MultiDimScorer()
+
+    score = scorer.calculate_weighted_score({})
+    assert score == 50.0  # 默认值
